@@ -1,6 +1,6 @@
 /**
- * [INPUT]: 依赖 cmd/deploy（betaRepoURL/appKeyFromManifest/deployBranch/anonymousRemote/envBeta/shortSha）、cmd/app（validResourceKey）、cmd/app_create（fileExists/appDSLPath）、cmd/git（initGitRepo/assertClean）、errors、fmt、os、path/filepath、github.com/go-git/go-git/v5（及 config/plumbing/plumbing/object/plumbing/transport/plumbing/transport/http 子包）、github.com/spf13/cobra
- * [OUTPUT]: 对外提供 newCloneCmd 函数（Hidden：deploy 的反向配套，暂不对普通用户展示）；包内 runClone（目标解析）、runAppSync（clone/pull 共享编排）、assertCloneTarget（只读门控：仓库须干净树 / 非仓库须空或不存在）、prepareCloneRepo（远端定位通过后才 MkdirAll + init）、resolveCloneTarget（必填 appKey 即目录名，目录已属别的 app 则拒绝）、
+ * [INPUT]: 依赖 cmd/deploy（betaRepoURL/appKeyFromManifest/deployBranch/anonymousRemote/envBeta/shortSha）、cmd/app（validResourceKey）、cmd/app_create（fileExists/appDSLPath）、cmd/git（openAppRepository/initGitRepo/assertClean）、errors、fmt、os、path/filepath、github.com/go-git/go-git/v5（及 config/plumbing/plumbing/object/plumbing/transport/plumbing/transport/http 子包）、github.com/spf13/cobra
+ * [OUTPUT]: 对外提供 newCloneCmd 函数（deploy 的反向配套）；包内 runClone（目标解析）、runAppSync（clone/pull 共享编排）、assertCloneTarget（只读门控：仓库须干净树 / 非仓库须空或不存在）、prepareCloneRepo（远端定位通过后才 MkdirAll + init）、resolveCloneTarget（必填 appKey 即目录名，目录已属别的 app 则拒绝）、
  *           cloneDeployBranch（fetch + ff-only，返回 cloneResult{from,to,updated}）、fetchDeployBranch（匿名 remote fetch 到 cloneTrackingRef）、fastForward（四态：空仓库 checkout / 已最新 / 快进 / 分叉报错）、
  *           cloneTrackingRef 常量、包级 gitCloneFunc 可打桩变量（测试替换拉取，参照 deploy.go gitPushFunc）
  * [POS]: cmd 模块 app 命令组的 clone 子命令——deploy 的反向：deploy 把本地 HEAD push 到 beta 仓库的 deployBranch，clone 把 beta 仓库的 deployBranch fetch 回本地并快进当前分支。
@@ -44,7 +44,7 @@ func newCloneCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "clone <appKey>",
 		Short:        "Clone the app's beta repository to local",
-		Hidden:       true, // deploy 的反向配套，暂不对普通用户展示；稳定后摘除
+		Long:         "Clone the beta repository to ./<appKey> using Make credentials. The target must be empty or a clean Git repository; updates are fast-forward only.",
 		Example:      `  makecli app clone shop           # 把 app shop 克隆到 ./shop`,
 		Args:         cobra.ExactArgs(1),
 		SilenceUsage: true,
@@ -108,7 +108,7 @@ func (r cloneResult) rangeLabel() string {
 //   - 已是 git 仓库 → 工作树须干净（与 deploy 同一门控，HEAD 可无）；
 //   - 不是仓库 → 须不存在或为空目录（init 之后天然是干净树；非空目录 init 后必是脏树，直接在此拒绝）。
 func assertCloneTarget(dir string) error {
-	repo, err := git.PlainOpen(dir)
+	repo, err := openAppRepository(dir, false)
 	if err == nil {
 		return assertClean(repo, "commit or discard them before syncing:\n%s")
 	}
@@ -136,7 +136,7 @@ func prepareCloneRepo(dir string) (*git.Repository, error) {
 	if _, err := initGitRepo(dir); err != nil {
 		return nil, err
 	}
-	repo, err := git.PlainOpen(dir)
+	repo, err := openAppRepository(dir, false)
 	if err != nil {
 		return nil, fmt.Errorf("打开 git 仓库失败: %w", err)
 	}

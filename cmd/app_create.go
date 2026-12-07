@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 cmd/client（newClientFromProfile）、cmd/app（loadAppManifestFromFile、validResourceKey、defaultName）、cmd/apply（ResourceManifest）、cmd/git（initGitRepo/ensureGitignore/stageAndCommit）、agents（embed 模板）、internal/api（WithDryRun）、bytes、fmt、os、path/filepath、github.com/go-git/go-git/v5、gopkg.in/yaml.v3、github.com/spf13/cobra
+ * [INPUT]: 依赖 cmd/client（newClientFromProfile）、cmd/app（loadAppManifestFromFile、validResourceKey、defaultName）、cmd/apply（ResourceManifest）、cmd/git（initGitRepo/ensureGitignore/stageAndCommit）、agents（embed 模板）、internal/api（WithDryRun）、bytes、fmt、os、path/filepath、openAppRepository、gopkg.in/yaml.v3、github.com/spf13/cobra
  * [OUTPUT]: 对外提供 newAppCreateCmd 函数；包内 runAppCreate / writeScaffold / scaffoldOutputs / fileExists / scaffoldGit / renderAppDSL / newAppManifest / deriveAppKey（writeScaffold/scaffoldOutputs/deriveAppKey/newAppManifest 被 app_init 复用）
  * [POS]: cmd/app 的 create 子命令——= app init 本地脚手架内核 + 远端 App 注册 + initial commit + 代码仓库。
  *        位置参数 <appKey> 同时是「目录名 + key」（filepath.Base(filepath.Abs(arg)) 推导，`.`/`..` 隐藏便利），
@@ -19,7 +19,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/go-git/go-git/v5"
 	"github.com/qfeius/makecli/agents"
 	"github.com/qfeius/makecli/internal/api"
 	"github.com/spf13/cobra"
@@ -128,7 +127,7 @@ func scaffoldGit(folder, appKey string) {
 		warnGit(err)
 		return
 	}
-	repo, err := git.PlainOpen(folder)
+	repo, err := openAppRepository(folder, false)
 	if err != nil {
 		warnGit(err)
 		return

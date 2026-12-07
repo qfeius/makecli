@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 agents（embed gitignore.tmpl）、github.com/go-git/go-git/v5（及 config/object 子包）、bytes、errors、fmt、os、path/filepath、strings、time
+ * [INPUT]: 依赖 openAppRepository、agents（embed gitignore.tmpl）、github.com/go-git/go-git/v5（及 config/object 子包）、bytes、errors、fmt、os、path/filepath、strings、time
  * [OUTPUT]: 对外提供（包内）openRepo / initGitRepo / ensureGitignore / gitSignature / stageAndCommit / assertDeployable / assertClean
  * [POS]: cmd 模块的共享 go-git 原语层——把「与具体命令无关」的 git 操作收口一处，被 app_init（init+gitignore）、
  *        app_create（init+gitignore+initial commit）、deploy（openRepo+assertDeployable）、clone（initGitRepo+assertClean）四处复用，消除 deploy.go 独占 git 逻辑的耦合。
@@ -30,7 +30,7 @@ import (
 // DetectDotGit 让子目录里执行也能向上找到仓库根（对齐 git 命令行的探测行为）。
 // 「只开不 init」是 deploy 反转的一部分：deploy 是纯 push，建仓交给 `makecli app init`。
 func openRepo() (*git.Repository, error) {
-	repo, err := git.PlainOpenWithOptions(".", &git.PlainOpenOptions{DetectDotGit: true})
+	repo, err := openAppRepository(".", true)
 	if err == nil {
 		return repo, nil
 	}
@@ -41,10 +41,10 @@ func openRepo() (*git.Repository, error) {
 }
 
 // initGitRepo 在 dir 就地建立 git 仓库；该目录自身已是仓库根则跳过。
-// 用 PlainOpen（不 DetectDotGit）——只问「这个目录自身是不是仓库根」，不探测父仓库：
+// 用 openAppRepository（不探测父目录）——只问「这个目录自身是不是仓库根」，不探测父仓库：
 // app 目录应是独立仓库根，即便嵌套在别的 git 仓库里也建自己的 .git。
 func initGitRepo(dir string) (created bool, err error) {
-	if _, err := git.PlainOpen(dir); err == nil {
+	if _, err := openAppRepository(dir, false); err == nil {
 		return false, nil
 	} else if !errors.Is(err, git.ErrRepositoryNotExists) {
 		return false, fmt.Errorf("检查 git 仓库失败: %w", err)
