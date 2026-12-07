@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 cmd 包内的 newCloneCmd / runClone / cloneDeployBranch / gitCloneFunc / cloneTrackingRef / pushCurrentHead / initGitRepo / stageAndCommit（包内白盒）、deploy_test 的 enterAppDir / gitCommitAll / newBareRemote / newMockRepoServer / newAppExistsMeta / noNetRepoServer / stubMetaServer、app_create_test 的 chdir / writeTestFile / saveDefaultToken / newMockMeta、stdout_test 的 captureStdout，errors、fmt、os、path/filepath、strings、testing、github.com/go-git/go-git/v5（及 plumbing 子包）
- * [OUTPUT]: 覆盖 clone 子命令的单元测试（Hidden 不进 help；runClone 编排：必填 appKey 拉 beta 配对仓库到 ./<appKey> 并自动建仓、无参或多参拒绝、非法 appKey 拒绝且不建目录、目录已属别的 app 拒绝不触网、脏树 fail-fast 不触网、非空非仓库目录在触网前拒绝且不 init、app 未注册指引 app create 且不留目录残留、无凭证不拉取；cloneDeployBranch 真 go-git：空仓库首次检出等价 clone 且落 main 分支、重复拉取 up-to-date、远端新提交快进、本地领先视为最新不动、分叉报错不动工作树、远端空仓库指引 deploy）
+ * [OUTPUT]: 覆盖 clone 子命令的单元测试（公开显示在 help；runClone 编排：必填 appKey 拉 beta 配对仓库到 ./<appKey> 并自动建仓、无参或多参拒绝、非法 appKey 拒绝且不建目录、目录已属别的 app 拒绝不触网、脏树 fail-fast 不触网、非空非仓库目录在触网前拒绝且不 init、app 未注册指引 app create 且不留目录残留、无凭证不拉取；cloneDeployBranch 真 go-git：空仓库首次检出等价 clone 且落 main 分支、重复拉取 up-to-date、远端新提交快进、本地领先视为最新不动、分叉报错不动工作树、远端空仓库指引 deploy）
  * [POS]: cmd 模块 clone.go 的配套测试，与 deploy_test 共用夹具：httptest 隔离网络、gitCloneFunc 打桩隔离拉取、newBareRemote 本地裸仓库经 pushCurrentHead 灌入远端状态后跑真实 fetch/ff
  * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
@@ -39,14 +39,14 @@ func (p *cloneCall) install(t *testing.T) {
 	t.Cleanup(func() { gitCloneFunc = old })
 }
 
-func TestCloneCommandHiddenFromHelp(t *testing.T) {
+func TestCloneCommandVisibleInHelp(t *testing.T) {
 	app := newAppCmd()
 	clone, _, err := app.Find([]string{"clone"})
 	if err != nil || clone == app || clone.Name() != "clone" {
 		t.Fatalf("app clone not registered: command=%v, err=%v", clone, err)
 	}
-	if !clone.Hidden {
-		t.Fatal("app clone 应为 Hidden")
+	if clone.Hidden {
+		t.Fatal("app clone must be visible in help")
 	}
 }
 

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 pull/clone 的命令与编排、cloneCall 拉取桩、deploy_test 的工程/仓库/HTTP 夹具、stdout_test 的输出捕获、testing/os/strings/plumbing
- * [OUTPUT]: 验证 pull 隐藏入口、无参约束、当前工程身份和目录，以及本地前置门控
+ * [OUTPUT]: 验证 pull 公开入口、无参约束、当前工程身份和目录，以及本地前置门控
  * [POS]: cmd/pull.go 的配套测试；真实 fetch/快进/分叉测试由 clone_test.go 共享覆盖
  * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
@@ -18,8 +18,8 @@ import (
 func TestPullCommand(t *testing.T) {
 	app := newAppCmd()
 	pull, _, err := app.Find([]string{"pull"})
-	if err != nil || pull == app || !pull.Hidden {
-		t.Fatalf("hidden app pull not registered: %v", err)
+	if err != nil || pull == app || pull.Hidden {
+		t.Fatalf("public app pull not registered: %v", err)
 	}
 	if err := pull.ValidateArgs(nil); err != nil {
 		t.Fatal(err)

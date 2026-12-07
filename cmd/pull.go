@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 cmd/clone 的 runAppSync、cmd/deploy 的 appKeyFromManifest、cmd/app_create 的 appDSLPath/fileExists、go-git、cobra、fmt
  * [OUTPUT]: 提供 newPullCmd 与 runPull，无位置参数，从当前工程清单读取 appKey 后更新当前仓库
- * [POS]: app 命令组的隐藏 pull 入口；clone 创建指定 app 的目录，pull 更新已有工程，共用 runAppSync
+ * [POS]: app 命令组的公开 pull 入口；clone 创建指定 app 的目录，pull 更新已有工程，共用 runAppSync
  * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
 
@@ -18,7 +18,7 @@ func newPullCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:          "pull",
 		Short:        "Pull the app's beta repository into the current project",
-		Hidden:       true,
+		Long:         "Pull the beta repository using Make credentials. Run from a clean app project; divergent history is fetched to make/main for manual resolution.",
 		Example:      `  makecli app pull               # 更新当前 app 工程`,
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
