@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 cmd/clone 的 runAppSync、cmd/deploy 的 appKeyFromManifest、cmd/app_create 的 appDSLPath/fileExists、go-git、cobra、fmt
+ * [INPUT]: 依赖 cmd/clone 的 runAppSync、cmd/deploy 的 appKeyFromManifest、cmd/app_create 的 appDSLPath/fileExists、openAppRepository、cobra、fmt
  * [OUTPUT]: 提供 newPullCmd 与 runPull，无位置参数，从当前工程清单读取 appKey 后更新当前仓库
  * [POS]: app 命令组的公开 pull 入口；clone 创建指定 app 的目录，pull 更新已有工程，共用 runAppSync
  * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
@@ -10,7 +10,6 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/go-git/go-git/v5"
 	"github.com/spf13/cobra"
 )
 
@@ -36,7 +35,7 @@ func runPull() error {
 	if err != nil {
 		return err
 	}
-	if _, err := git.PlainOpen("."); err != nil {
+	if _, err := openAppRepository(".", false); err != nil {
 		return fmt.Errorf("current project is not an accessible git repository; use `makecli app clone <appKey>` to clone an app: %w", err)
 	}
 	return runAppSync(appKey, ".", "Pulled")
