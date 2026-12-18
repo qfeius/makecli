@@ -492,8 +492,8 @@ printf '%s' "$OPENAI_API_KEY" | makecli app secret add OPENAI_API_KEY --from-std
 在应用项目中执行 `makecli app deploy` 会应用 Beta 环境当前保存的全部运行时变量和密钥，包括其他人保存的更改和删除。只改配置时可以直接部署同一提交。生产环境配置不受影响。部署账号需要有读取 Beta 配置列表和应用配置的权限。
 
 ```bash
-makecli app variable add LOG_LEVEL debug --context dev
-makecli app deploy --wait --timeout 8m --context dev
+makecli app variable add LOG_LEVEL debug
+makecli app deploy --wait --timeout 8m
 ```
 
 - 普通部署推送完成并启动本机后台任务后立即返回，输出临时日志路径。后台任务最多用 5 分钟等待对应构建和 Beta 就绪并提交配置，提交后退出。前台成功仅表示推送和任务启动成功。
